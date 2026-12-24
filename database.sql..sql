@@ -1,0 +1,1 @@
+SELECT * FROM recognition_history
