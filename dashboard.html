@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SignSpeak AI Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="container">
+
+        <h1>SignSpeak AI Dashboard</h1>
+        <p>Recognition Statistics</p>
+
+        <!-- Dashboard Statistic Cards -->
+        <div class="dashboard-cards">
+
+            <div class="stat-card total-card">
+                <p>Total Predictions</p>
+                <h2>{{ stats.total_predictions }}</h2>
+            </div>
+
+            <div class="stat-card letters-card">
+                <p>Different Letters</p>
+                <h2>{{ stats.different_letters }}</h2>
+            </div>
+
+            <div class="stat-card accuracy-card">
+                <p>Model Test Accuracy</p>
+                <h2>{{ model_accuracy }}%</h2>
+            </div>
+
+        </div>
+
+        <!-- Most Frequently Predicted Letter -->
+        <div class="stat-card most-common-card">
+            <p>Most Frequently Predicted Letter</p>
+            <h2>{{ stats.most_common_letter }}</h2>
+        </div>
+
+        <!-- Alphabet Recognition Chart -->
+        <h2>Alphabet Recognition Chart</h2>
+
+        <canvas id="letterChart"></canvas>
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+        <script type="application/json" id="chart-data">
+            {{ letter_counts | tojson }}
+        </script>
+
+        <script>
+            const chartData = JSON.parse(
+                document.getElementById("chart-data").textContent
+            );
+
+            const labels = chartData.map(item => item.predicted_letter);
+            const values = chartData.map(item => item.total);
+
+            new Chart(document.getElementById('letterChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Number of Predictions',
+                        data: values,
+                        backgroundColor: '#6366f1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+        </script>
+
+        <!-- Recent Predictions -->
+        <h2>Recent Predictions</h2>
+
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Predicted Letter</th>
+                <th>Created At</th>
+            </tr>
+
+            {% for record in recent_predictions %}
+            <tr>
+                <td>{{ record.id }}</td>
+                <td>{{ record.predicted_letter }}</td>
+                <td>{{ record.created_at }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <p><a href="/">Back to Home</a></p>
+
+    </div>
+
+</body>
+</html>
