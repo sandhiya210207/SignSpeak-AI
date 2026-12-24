@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Recognition History - SignSpeak AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="container">
+
+        <h1>Recognition History</h1>
+        <p>
+           <a href="{{ url_for('download_history') }}">
+                     <button type="button">Download History (CSV)</button>
+           </a>
+        </p>
+        <form action="{{ url_for('search_recognition_history') }}" method="GET">
+            <input
+                type="text"
+                name="search"
+                placeholder="Search by ID or letter"
+                value="{{ search_term or '' }}"
+    >
+            <button type="submit">Search</button>
+        </form>
+
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Predicted Letter</th>
+                <th>Created At</th>
+                <th>Action</th>
+            </tr>
+
+            {% for record in history %}
+            <tr>
+                <td>{{ record.id }}</td>
+                <td>{{ record.predicted_letter }}</td>
+                <td>{{ record.created_at }}</td>
+
+            </tr>
+            <td>
+             <td>
+                <form action="{{ url_for('delete_recognition_record', record_id=record.id) }}"
+                 method="POST"
+                 onsubmit="return confirm('Delete this record?');">
+
+                 <button type="submit">Delete</button>
+
+                 </form>
+             </td> 
+</td>
+            {% endfor %}
+
+        </table>
+
+        <form action="{{ url_for('clear_recognition_history') }}"
+      method="POST"
+      onsubmit="return confirm('Are you sure you want to clear all recognition history?');">
+
+    <button type="submit">Clear Recognition History</button>
+
+</form>
+
+<br>
+
+        <p><a href="/">Back to Home</a></p>
+
+    </div>
+
+</body>
+</html>
