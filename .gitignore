@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+venv312/
+
+# Private environment settings
+.env
+
+# Uploaded images
+uploads/*
+dataset/
+model/*backup*
+model/hand_landmark*.csv
+
+# Temporary files
+*.tmp
