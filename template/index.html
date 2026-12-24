@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SignSpeak AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>SignSpeak AI</h1>
+    <p>AI-Powered Sign Language Alphabet Recognition System</p>
+
+    <p><a href="/history">View Recognition History</a></p>
+    <p><a href="/dashboard">View Dashboard</a></p>
+
+    <!-- CAMERA RECOGNITION -->
+    <h2>Live Camera Recognition</h2>
+
+    <video id="camera" width="320" height="240"
+           autoplay playsinline></video>
+
+    <canvas id="captureCanvas" width="320" height="240"
+            style="display:none;"></canvas>
+
+    <br><br>
+
+    <button type="button" onclick="startCamera()">
+        Open Camera
+    </button>
+
+    <button type="button" onclick="stopCamera()">
+        Stop Camera
+    </button>
+
+    <br><br>
+
+    <button type="button" onclick="captureAndRecognize()">
+        Capture & Recognize
+    </button>
+
+    <p id="cameraStatus">Camera is not started.</p>
+
+    <h2 id="cameraPrediction"></h2>
+
+    <!-- IMAGE UPLOAD -->
+    <h2>Upload Your Sign Image</h2>
+
+    <form action="/upload" method="POST"
+          enctype="multipart/form-data">
+
+        <p>Upload an image of an ISL alphabet sign.</p>
+
+        <input type="file"
+               name="sign_image"
+               accept=".jpg,.jpeg,.png"
+               required>
+
+        <button type="submit">Recognize Sign</button>
+
+    </form>
+
+    <!-- UPLOAD RESULT -->
+    <h2>Recognition Result</h2>
+
+    {% if prediction %}
+        <h2>Predicted Letter: {{ prediction }}</h2>
+    {% elif result %}
+        <p>{{ result }}</p>
+    {% else %}
+        <p>Your recognized sign will appear here.</p>
+    {% endif %}
+
+</div>
+
+<script>
+
+let cameraStream = null;
+
+async function startCamera() {
+
+    try {
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+        });
+
+        document.getElementById("camera").srcObject = cameraStream;
+
+        document.getElementById("cameraStatus").textContent =
+            "Camera is running.";
+
+    } catch (error) {
+
+        document.getElementById("cameraStatus").textContent =
+            "Unable to open camera. Check camera permission.";
+
+    }
+
+}
+
+
+function stopCamera() {
+
+    if (cameraStream) {
+
+        cameraStream.getTracks().forEach(track => track.stop());
+
+        cameraStream = null;
+
+        document.getElementById("camera").srcObject = null;
+
+        document.getElementById("cameraStatus").textContent =
+            "Camera stopped.";
+
+    }
+
+}
+
+
+async function captureAndRecognize() {
+    const video = document.getElementById("camera");
+    const canvas = document.getElementById("captureCanvas");
+    const status = document.getElementById("cameraStatus");
+    const predictionBox = document.getElementById("cameraPrediction");
+
+    if (!video.srcObject || !video.videoWidth) {
+        status.textContent = "Please open the camera first.";
+        return;
+    }
+
+    const button = document.querySelector(
+        'button[onclick="captureAndRecognize()"]'
+    );
+
+    if (button) button.disabled = true;
+
+    try {
+        for (let count = 3; count >= 1; count--) {
+            status.textContent = `Capturing in ${count}...`;
+            await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        const context = canvas.getContext("2d");
+        context.drawImage(video, 0, 0);
+
+        const blob = await new Promise(resolve =>
+            canvas.toBlob(resolve, "image/jpeg")
+        );
+
+        if (!blob) {
+            throw new Error("Unable to capture image.");
+        }
+
+        const formData = new FormData();
+        formData.append("camera_image", blob, "camera.jpg");
+
+        status.textContent = "Recognizing sign...";
+
+        const response = await fetch("/predict-camera", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Recognition failed.");
+        }
+
+        predictionBox.textContent = "Prediction: " + data.prediction;
+        status.textContent = "Recognition completed!";
+
+    } catch (error) {
+        status.textContent = error.message;
+        predictionBox.textContent = "";
+    } finally {
+        if (button) button.disabled = false;
+    }
+}
+
+</script>
+
+</body>
+</html>
