@@ -6,6 +6,8 @@ import mediapipe as mp
 import pyttsx3
 import csv
 import io
+import zipfile
+from pathlib import Path
 
 from database import (
     get_connection,
@@ -33,11 +35,39 @@ from werkzeug.utils import secure_filename
 app = Flask(__name__)
 
 UPLOAD_FOLDER = "uploads"
-MODEL_PATH = "model/sign_model.pkl"
+MODEL_DIR = Path("model")
+MODEL_PATH = MODEL_DIR / "sign_model.pkl"
+ZIP_PATH = MODEL_DIR / "sign_model.zip"
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+# Extract trained model from ZIP if PKL is missing
+if not MODEL_PATH.exists():
+
+    if not ZIP_PATH.exists():
+        raise FileNotFoundError(
+            "Neither sign_model.pkl nor sign_model.zip was found in model folder."
+        )
+
+    with zipfile.ZipFile(ZIP_PATH, "r") as zip_ref:
+        zip_ref.extractall(MODEL_DIR)
+
+# Find the actual extracted PKL file
+if not MODEL_PATH.exists():
+
+    extracted_model = next(
+        MODEL_DIR.rglob("sign_model.pkl"),
+        None
+    )
+
+    if extracted_model is None:
+        raise FileNotFoundError(
+            "sign_model.pkl was not found after extraction."
+        )
+
+    MODEL_PATH = extracted_model
 
 # Load trained AI model
 model = joblib.load(MODEL_PATH)
